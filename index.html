@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Issues Quiz</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+* { font-family: 'Be Vietnam Pro', sans-serif; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse-correct { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.4); } 70% { box-shadow: 0 0 0 10px rgba(34,197,94,0); } }
+@keyframes pulse-wrong { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } }
+@keyframes slideUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+@keyframes confetti { 0% { transform: translateY(0) rotate(0deg); opacity:1; } 100% { transform: translateY(-200px) rotate(720deg); opacity:0; } }
+.animate-in { animation: fadeIn 0.4s ease-out forwards; }
+.slide-up { animation: slideUp 0.5s ease-out forwards; }
+.option-btn { transition: all 0.2s ease; }
+.option-btn:hover:not(.answered) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+.correct-answer { animation: pulse-correct 0.6s ease; background: linear-gradient(135deg, #22c55e, #16a34a) !important; color: white !important; border-color: #16a34a !important; }
+.wrong-answer { animation: pulse-wrong 0.6s ease; background: linear-gradient(135deg, #ef4444, #dc2626) !important; color: white !important; border-color: #dc2626 !important; }
+.progress-fill { transition: width 0.5s ease; }
+.confetti-piece { position: absolute; width: 8px; height: 8px; border-radius: 2px; animation: confetti 1.5s ease-out forwards; }
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);">
+   <!-- Login Screen -->
+   <div id="login-screen" class="flex items-center justify-center min-h-full p-4">
+    <div class="w-full max-w-md slide-up">
+     <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl mb-4" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+       <span class="text-4xl">📚</span>
+      </div>
+      <h1 id="main-title" class="text-3xl font-800 text-white mb-2">SOCIAL ISSUES</h1>
+      <p class="text-amber-400 font-600 text-lg">Vocabulary Quiz — Tiếng Anh 9</p>
+      <p class="text-slate-400 mt-2 text-sm">100 câu hỏi trắc nghiệm từ vựng</p>
+     </div>
+     <div class="bg-slate-800/80 backdrop-blur rounded-2xl p-6 border border-slate-700">
+      <form id="login-form" onsubmit="return false;">
+       <div class="mb-4">
+        <label for="student-name" class="block text-slate-300 text-sm font-600 mb-2">Họ và tên</label> <input type="text" id="student-name" placeholder="Nhập họ tên..." class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" required>
+       </div>
+       <div class="mb-6">
+        <label for="student-class" class="block text-slate-300 text-sm font-600 mb-2">Lớp</label> <input type="text" id="student-class" placeholder="VD: 9A1" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" required>
+       </div><button type="button" onclick="startQuiz()" class="w-full py-3 rounded-xl font-700 text-lg text-slate-900 transition-all hover:brightness-110 active:scale-[0.98]" style="background: linear-gradient(135deg, #f59e0b, #d97706);"> Bắt đầu làm bài </button>
+      </form>
+     </div>
+    </div>
+   </div><!-- Quiz Screen -->
+   <div id="quiz-screen" class="hidden min-h-full p-4">
+    <div class="max-w-4xl mx-auto">
+     <!-- Header -->
+     <div class="flex items-center justify-between mb-6 pt-2 sticky top-0 z-10 bg-slate-900/80 backdrop-blur rounded-xl p-3">
+      <div class="text-slate-400 text-sm font-500" id="student-info"></div>
+      <div class="text-amber-400 font-700 text-sm">
+       Làm hết 100 câu rồi bấm nộp bài
+      </div>
+     </div><!-- Progress -->
+     <div class="mb-6">
+      <div class="flex justify-between text-xs text-slate-400 mb-1">
+       <span id="q-counter">Câu 1 / 100</span> <span id="q-percent">0%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+       <div id="progress-bar" class="h-full rounded-full progress-fill" style="width:0%; background: linear-gradient(90deg, #f59e0b, #d97706);"></div>
+      </div>
+     </div><!-- Questions Grid -->
+     <div id="questions-container" class="grid grid-cols-1 gap-4 pb-8"></div>
+     <div class="flex gap-3 sticky bottom-0 bg-slate-900/95 backdrop-blur p-4 rounded-xl border border-slate-700"><button onclick="submitQuiz()" class="flex-1 py-3 rounded-xl font-700 text-slate-900 transition-all hover:brightness-110" style="background: linear-gradient(135deg, #f59e0b, #d97706);"> ✓ Nộp bài </button> <button onclick="resetAllAnswers()" class="px-4 py-3 rounded-xl font-600 border border-slate-600 text-slate-300 hover:bg-slate-700 transition-all"> ↻ Xóa hết </button>
+     </div>
+    </div>
+   </div><!-- Result Screen -->
+   <div id="result-screen" class="hidden flex items-center justify-center min-h-full p-4">
+    <div class="max-w-md w-full text-center slide-up">
+     <div id="confetti-container" class="relative"></div>
+     <div class="bg-slate-800/80 rounded-2xl p-8 border border-slate-700">
+      <div class="text-6xl mb-4" id="result-emoji">
+       🎉
+      </div>
+      <h2 class="text-2xl font-800 text-white mb-2">Kết quả</h2>
+      <p class="text-slate-400 mb-4" id="result-name"></p>
+      <div class="text-6xl font-800 mb-2" id="result-score" style="color: #f59e0b;"></div>
+      <p class="text-slate-400 mb-1" id="result-detail"></p>
+      <p class="text-slate-500 text-sm mb-6" id="result-msg"></p>
+      <div class="grid grid-cols-3 gap-3 mb-6 text-center">
+       <div class="bg-slate-900 rounded-xl p-3">
+        <div class="text-green-400 font-700 text-xl" id="r-correct">
+         0
+        </div>
+        <div class="text-slate-500 text-xs">
+         Đúng
+        </div>
+       </div>
+       <div class="bg-slate-900 rounded-xl p-3">
+        <div class="text-red-400 font-700 text-xl" id="r-wrong">
+         0
+        </div>
+        <div class="text-slate-500 text-xs">
+         Sai
+        </div>
+       </div>
+       <div class="bg-slate-900 rounded-xl p-3">
+        <div class="text-amber-400 font-700 text-xl" id="r-time">
+         0
+        </div>
+        <div class="text-slate-500 text-xs">
+         Phút
+        </div>
+       </div>
+      </div><button onclick="reviewAnswers()" class="w-full py-3 rounded-xl font-600 text-white border border-slate-600 mb-3 hover:bg-slate-700 transition-all"> 📋 Xem lại đáp án </button> <button onclick="restartQuiz()" class="w-full py-3 rounded-xl font-700 text-slate-900 transition-all hover:brightness-110" style="background: linear-gradient(135deg, #f59e0b, #d97706);"> Làm lại bài mới </button>
+     </div>
+    </div>
+   </div><!-- Review Screen -->
+   <div id="review-screen" class="hidden min-h-full p-4">
+    <div class="max-w-2xl mx-auto">
+     <div class="flex items-center justify-between mb-6 pt-2">
+      <h2 class="text-xl font-700 text-white">📋 Xem lại đáp án</h2><button onclick="backToResult()" class="px-4 py-2 rounded-xl text-sm font-600 bg-slate-700 text-slate-300 hover:bg-slate-600 transition-all">← Quay lại</button>
+     </div>
+     <div id="review-list" class="space-y-3 pb-8"></div>
+    </div>
+   </div>
+  </div>
+  <script>
+const vocabData = [
+["Social Issue","Vấn đề xã hội"],["Poverty","Nghèo đói"],["Inequality","Sự bất bình đẳng"],["Discrimination","Sự phân biệt đối xử"],["Racism","Phân biệt chủng tộc"],["Gender Inequality","Bất bình đẳng giới"],["Education","Giáo dục"],["Lack of access to education","Thiếu tiếp cận giáo dục"],["Healthcare","Chăm sóc sức khỏe"],["Lack of access to healthcare","Thiếu tiếp cận chăm sóc sức khỏe"],["Unemployment","Tình trạng thất nghiệp"],["Crime","Tội phạm"],["Violence","Bạo lực"],["Domestic Violence","Bạo lực gia đình"],["Child Abuse","Lạm dụng trẻ em"],["Human Trafficking","Nạn buôn người"],["Corruption","Tham nhũng"],["Homelessness","Tình trạng vô gia cư"],["Housing Crisis","Khủng hoảng nhà ở"],["Addiction","Chứng nghiện"],["Substance Abuse","Lạm dụng chất gây nghiện"],["Mental Illness","Bệnh tâm thần"],["Stigma","Sự kỳ thị"],["Social Exclusion","Sự gạt bỏ, loại trừ xã hội"],["Marginalization","Sự gạt ra ngoài lề xã hội"],["Immigration","Sự nhập cư"],["Refugee","Người tị nạn"],["Migrant","Người di cư"],["Integration","Sự hòa nhập"],["Diversity","Sự đa dạng"],["Inclusion","Sự hòa nhập, bao hàm"],["Tolerance","Sự khoan dung"],["Activism","Chủ nghĩa hoạt động xã hội"],["Protest","Cuộc biểu tình"],["Demonstration","Cuộc biểu tình, cuộc tuần hành"],["Human Rights","Nhân quyền"],["Justice","Công lý"],["Equality","Sự bình đẳng"],["Equity","Sự công bằng"],["Welfare","Phúc lợi xã hội"],["Social Justice","Công bằng xã hội"],["Advocacy","Sự ủng hộ, biện hộ"],["Campaign","Chiến dịch"],["Reform","Cải cách"],["Policy","Chính sách"],["Legislation","Pháp luật, sự ban hành luật"],["Government","Chính phủ"],["Non-governmental Organization","Tổ chức phi chính phủ"],["Community","Cộng đồng"],["Civil Society","Xã hội dân sự"],["Public Awareness","Nhận thức cộng đồng"],["Raise Awareness","Nâng cao nhận thức"],["Stereotype","Khuôn mẫu, định kiến"],["Prejudice","Thành kiến"],["Bias","Sự thiên vị, định kiến"],["Social Norm","Chuẩn mực xã hội"],["Social Change","Thay đổi xã hội"],["Sustainable Development","Phát triển bền vững"],["Global Issue","Vấn đề toàn cầu"],["Local Issue","Vấn đề địa phương"],["Responsibility","Trách nhiệm"],["Accountability","Trách nhiệm giải trình"],["Participation","Sự tham gia"],["Empower","Trao quyền"],["Empowerment","Sự trao quyền"],["Volunteer (V)","Tình nguyện"],["Volunteer (N)","Tình nguyện viên"],["Donate","Quyên góp, ủng hộ"],["Donation","Khoản quyên góp"],["Fundraise","Gây quỹ"],["Charity","Tổ chức từ thiện"],["Poverty Line","Ngưỡng nghèo đói"],["Social Safety Net","Mạng lưới an sinh xã hội"],["Affordable Housing","Nhà ở giá phải chăng"],["Minimum Wage","Mức lương tối thiểu"],["Living Wage","Mức lương đủ sống"],["Debt","Nợ"],["Financial Hardship","Khó khăn tài chính"],["Access to Information","Tiếp cận thông tin"],["Digital Divide","Khoảng cách số"],["Cybersecurity","An ninh mạng"],["Online Safety","An toàn trực tuyến"],["Misinformation","Thông tin sai lệch"],["Disinformation","Thông tin sai lệch có chủ đích"],["Critical Thinking","Tư duy phản biện"],["Media Literacy","Kiến thức về truyền thông"],["Cyberbullying","Bắt nạt qua mạng"],["Online Harassment","Quấy rối trực tuyến"],["Privacy","Sự riêng tư"],["Data Protection","Bảo vệ dữ liệu"],["Surveillance","Sự giám sát"],["Gentrification","Quá trình cải tạo khu ổ chuột"],["Urbanization","Đô thị hóa"],["Rural Depopulation","Sự suy giảm dân số nông thôn"],
+["Wage Gap","Khoảng cách tiền lương"],["Child Labor","Lao động trẻ em"],["Food Insecurity","Mất an ninh lương thực"],["Climate Justice","Công bằng khí hậu"],["Social Welfare","Phúc lợi xã hội"],["Freedom of Speech","Tự do ngôn luận"],["Civil Rights","Quyền công dân"],["Exploitation","Sự bóc lột"]
+];
+
+let questions = [], currentQ = 0, score = 0, answers = [], startTime, studentName = '', studentClass = '';
+
+const defaultConfig = {
+  quiz_title: 'SOCIAL ISSUES',
+  background_color: '#0f172a',
+  surface_color: '#1e293b',
+  text_color: '#f8fafc',
+  primary_color: '#f59e0b',
+  secondary_color: '#64748b',
+  font_family: 'Be Vietnam Pro',
+  font_size: 16
+};
+
+function applyConfig(config) {
+  const t = config.quiz_title || defaultConfig.quiz_title;
+  const el = document.getElementById('main-title');
+  if (el) el.textContent = t;
+
+  const bg = config.background_color || defaultConfig.background_color;
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const text = config.text_color || defaultConfig.text_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const secondary = config.secondary_color || defaultConfig.secondary_color;
+  const font = config.font_family || defaultConfig.font_family;
+  const size = config.font_size || defaultConfig.font_size;
+
+  document.getElementById('app').style.background = `linear-gradient(135deg, ${bg} 0%, ${surface} 50%, ${bg} 100%)`;
+  document.querySelectorAll('.bg-slate-800\\/80').forEach(el => el.style.backgroundColor = surface + 'cc');
+  document.body.style.fontFamily = `${font}, sans-serif`;
+  document.body.style.fontSize = size + 'px';
+}
+
+if (window.elementSdk) {
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => applyConfig(config),
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+        { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+        { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+        { get: () => config.primary_color || defaultConfig.primary_color, set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+        { get: () => config.secondary_color || defaultConfig.secondary_color, set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); } }
+      ],
+      borderables: [],
+      fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+      fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ["quiz_title", config.quiz_title || defaultConfig.quiz_title]
+    ])
+  });
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
+function generateQuestions() {
+  const qs = [];
+  const shuffled = shuffle([...vocabData]);
+  // Generate 100 questions: mix of EN->VI and VI->EN
+  for (let i = 0; i < 100; i++) {
+    const item = shuffled[i % shuffled.length];
+    const isEnToVi = i < 50;
+    const questionText = isEnToVi
+      ? `"${item[0]}" nghĩa là gì?`
+      : `Từ tiếng Anh nào có nghĩa "${item[1]}"?`;
+    const correctAnswer = isEnToVi ? item[1] : item[0];
+    const type = isEnToVi ? 'Anh → Việt' : 'Việt → Anh';
+
+    // Get 3 wrong answers
+    const wrongPool = vocabData.filter(v => v[0] !== item[0]);
+    const wrongs = shuffle(wrongPool).slice(0, 3).map(w => isEnToVi ? w[1] : w[0]);
+    const options = shuffle([correctAnswer, ...wrongs]);
+
+    qs.push({ question: questionText, options, correct: correctAnswer, type, eng: item[0], vie: item[1] });
+  }
+  return shuffle(qs);
+}
+
+function startQuiz() {
+  studentName = document.getElementById('student-name').value.trim();
+  studentClass = document.getElementById('student-class').value.trim();
+  if (!studentName || !studentClass) {
+    document.getElementById('student-name').style.borderColor = studentName ? '' : '#ef4444';
+    document.getElementById('student-class').style.borderColor = studentClass ? '' : '#ef4444';
+    return;
+  }
+  questions = generateQuestions();
+  currentQ = 0; score = 0; answers = [];
+  startTime = Date.now();
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('quiz-screen').classList.remove('hidden');
+  document.getElementById('student-info').textContent = `${studentName} — ${studentClass}`;
+  renderAllQuestions();
+}
+
+function renderAllQuestions() {
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+  
+  questions.forEach((q, idx) => {
+    const div = document.createElement('div');
+    div.className = 'bg-slate-800/80 rounded-2xl p-5 border border-slate-700';
+    div.dataset.questionId = idx;
+    
+    const labels = ['A', 'B', 'C', 'D'];
+    let optionsHtml = q.options.map((opt, i) => `
+      <label class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-slate-700/50 transition-all">
+        <input type="radio" name="q${idx}" value="${opt}" class="w-4 h-4 accent-amber-500" onchange="updateProgress()">
+        <span class="flex-shrink-0 w-6 h-6 rounded-lg flex items-center justify-center text-xs font-700 bg-slate-700 text-slate-300">${labels[i]}</span>
+        <span class="text-slate-300 text-sm">${opt}</span>
+      </label>
+    `).join('');
+    
+    div.innerHTML = `
+      <div class="flex items-center gap-2 mb-3">
+        <span class="px-3 py-1 rounded-full text-xs font-600 bg-amber-500/20 text-amber-400">Câu ${idx + 1}</span>
+        <span class="px-3 py-1 rounded-full text-xs font-500 bg-slate-700 text-slate-300">${q.type}</span>
+      </div>
+      <h3 class="text-base font-700 text-white mb-4">${q.question}</h3>
+      <div class="space-y-2">
+        ${optionsHtml}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+  
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+  const percent = Math.round((answered / 100) * 100);
+  document.getElementById('q-counter').textContent = `${answered} / 100 câu`;
+  document.getElementById('q-percent').textContent = `${percent}%`;
+  document.getElementById('progress-bar').style.width = `${percent}%`;
+}
+
+function resetAllAnswers() {
+  document.querySelectorAll('input[type="radio"]').forEach(input => input.checked = false);
+  updateProgress();
+}
+
+function submitQuiz() {
+  const allAnswers = [];
+  let correctCount = 0;
+  
+  questions.forEach((q, idx) => {
+    const selected = document.querySelector(`input[name="q${idx}"]:checked`)?.value || null;
+    const isCorrect = selected === q.correct;
+    if (isCorrect) correctCount++;
+    allAnswers.push({
+      ...q,
+      selected,
+      isCorrect,
+      index: idx + 1
+    });
+  });
+  
+  answers = allAnswers;
+  score = correctCount;
+  showResult();
+}
+
+function showResult() {
+  const elapsed = Math.round((Date.now() - startTime) / 60000);
+  document.getElementById('quiz-screen').classList.add('hidden');
+  document.getElementById('result-screen').classList.remove('hidden');
+  document.getElementById('result-name').textContent = `${studentName} — ${studentClass}`;
+  document.getElementById('result-score').textContent = `${score}/100`;
+  document.getElementById('result-detail').textContent = `${score} đúng, ${100 - score} sai`;
+  document.getElementById('r-correct').textContent = score;
+  document.getElementById('r-wrong').textContent = 100 - score;
+  document.getElementById('r-time').textContent = elapsed;
+
+  let msg, emoji;
+  if (score >= 90) { msg = 'Xuất sắc! Bạn giỏi lắm! 🌟'; emoji = '🏆'; }
+  else if (score >= 70) { msg = 'Tốt lắm! Cần cố gắng thêm nhé!'; emoji = '🎉'; }
+  else if (score >= 50) { msg = 'Khá tốt. Hãy ôn tập thêm!'; emoji = '💪'; }
+  else { msg = 'Cần ôn tập nhiều hơn nhé!'; emoji = '📖'; }
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-emoji').textContent = emoji;
+}
+
+function reviewAnswers() {
+  document.getElementById('result-screen').classList.add('hidden');
+  document.getElementById('review-screen').classList.remove('hidden');
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+  answers.forEach((a, i) => {
+    const div = document.createElement('div');
+    const bg = a.isCorrect ? 'border-green-500/30 bg-green-500/5' : 'border-red-500/30 bg-red-500/5';
+    const borderColor = a.isCorrect ? 'border-l-4 border-green-500' : 'border-l-4 border-red-500';
+    div.className = `p-4 rounded-xl border ${bg} ${borderColor}`;
+    div.innerHTML = `
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-xs font-600 ${a.isCorrect ? 'text-green-400' : 'text-red-400'}">${a.isCorrect ? '✅' : '❌'} Câu ${a.index}</span>
+        <span class="text-xs text-slate-500">${a.type}</span>
+      </div>
+      <p class="text-white font-600 text-sm mb-2">${a.question}</p>
+      <div class="bg-slate-900/50 rounded-lg p-2 mb-2 text-sm">
+        <p class="text-slate-400">Bạn chọn: <span class="${a.isCorrect ? 'text-green-400 font-600' : 'text-red-400 font-600'}">${a.selected || '(không chọn)'}</span></p>
+        ${!a.isCorrect ? `<p class="text-green-400 font-600 mt-1">Đáp án đúng: ${a.correct}</p>` : ''}
+      </div>
+      <p class="text-xs text-slate-500">${a.eng} = ${a.vie}</p>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function backToResult() {
+  document.getElementById('review-screen').classList.add('hidden');
+  document.getElementById('result-screen').classList.remove('hidden');
+}
+
+function restartQuiz() {
+  document.getElementById('result-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f0b7f9cd23f099c',t:'MTc3NjkzMjk0NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
